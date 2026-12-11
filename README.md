@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
 ```
 
 The installer detects your OS and CPU architecture, downloads the matching binary from [Releases](../../releases), verifies its SHA-256 checksum against `checksums.txt`, and installs it to a PATH directory:
@@ -44,11 +44,12 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --dir ~/.local/bin
 ```
 
-PowerShell with arguments:
+PowerShell with arguments (e.g. pin a version or custom install directory):
 
 ```powershell
-$installer = [scriptblock]::Create((irm "https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1"))
-& $installer -Version v0.0.2 -Dir "$env:LOCALAPPDATA\Programs\klz"
+$env:KLZ_VERSION = "v0.0.2"
+$env:KLZ_INSTALL_DIR = "$env:LOCALAPPDATA\Programs\klz"
+irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
 ```
 
 ### Environment variables

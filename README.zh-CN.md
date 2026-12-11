@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
 ```
 
 安装脚本会自动探测操作系统与 CPU 架构，从 [Releases](../../releases) 下载对应平台的二进制并用 `checksums.txt` 做 SHA-256 校验，校验通过后安装到 PATH 目录：
@@ -44,11 +44,12 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --dir ~/.local/bin
 ```
 
-PowerShell 传参方式：
+PowerShell 传参方式（如指定版本或安装目录）：
 
 ```powershell
-$installer = [scriptblock]::Create((irm "https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1"))
-& $installer -Version v0.0.2 -Dir "$env:LOCALAPPDATA\Programs\klz"
+$env:KLZ_VERSION = "v0.0.2"
+$env:KLZ_INSTALL_DIR = "$env:LOCALAPPDATA\Programs\klz"
+irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
 ```
 
 ### 环境变量
