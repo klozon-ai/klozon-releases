@@ -10,7 +10,16 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Official release repository for the Klozon `klz` CLI. It hosts the **prebuilt binaries, checksums, and install scripts**.
+Official release repository for the Klozon `klz` CLI. It hosts the **prebuilt binaries, checksums, install scripts, and curated Starter registry**.
+
+## Curated Starter registry
+
+`starters.json` at the repository root is the default curated registry read by
+`klz init`, `klz starter list`, and `npm create @klozon/site`. Copy the reviewed
+file from `starters/registry/starters.json` in the source repository, then
+publish the matching Starter package to npm before updating its version or
+integrity here. Keep this registry small: it contains curated entries only;
+clients provide the `Other` choice themselves.
 
 ## Install klz CLI
 

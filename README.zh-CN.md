@@ -10,7 +10,14 @@
 
 [English](README.md) | **简体中文**
 
-Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和与安装脚本**。
+Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和、安装脚本与精选 Starter 清单**。
+
+## 精选 Starter 清单
+
+仓库根目录的 `starters.json` 是 `klz init`、`klz starter list` 和
+`npm create @klozon/site` 默认读取的精选清单。请从源码仓库复制经过验证的
+`starters/registry/starters.json`，并在更新版本或 integrity 前先发布对应的
+npm Starter 包。清单只保存精选项；`Other` 由客户端自行提供。
 
 ## 安装 klz CLI
 
