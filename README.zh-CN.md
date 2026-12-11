@@ -47,7 +47,8 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 PowerShell 传参方式：
 
 ```powershell
-& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1"))) -Version v0.0.2 -Dir "$env:LOCALAPPDATA\Programs\klz"
+$installer = [scriptblock]::Create((irm "https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1"))
+& $installer -Version v0.0.2 -Dir "$env:LOCALAPPDATA\Programs\klz"
 ```
 
 ### 环境变量
