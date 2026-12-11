@@ -17,7 +17,11 @@ Official release repository for the Klozon `klz` CLI. It hosts the **prebuilt bi
 ### macOS / Linux
 
 ```bash
+# Standard one-line install (fetches the latest release automatically)
 curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+
+# Accelerated install via China GitHub mirror
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
 ```
 
 ### Windows (PowerShell)

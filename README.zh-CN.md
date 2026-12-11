@@ -17,7 +17,11 @@ Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和�
 ### macOS / Linux
 
 ```bash
+# 标准一行安装（自动获取最新版本）
 curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+
+# 国内镜像加速安装
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
 ```
 
 ### Windows (PowerShell)
