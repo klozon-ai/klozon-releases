@@ -1,8 +1,18 @@
+```text
+  _  __ _     ______
+ | |/ /| |   |__  /
+ | ' / | |      / /
+ | . \ | |___  / /__
+ |_|\_\|_____|/_____|
+```
+
 # klozon-releases
 
-Klozon `klz` CLI 的官方发布仓库。本仓库仅承载**预编译二进制、校验和与安装脚本**，源码与开发文档请见主仓库 [MQEnergy/klozon](https://github.com/MQEnergy/klozon)。
+**English** | [简体中文](README.zh-CN.md)
 
-## 安装 klz CLI
+Official release repository for the Klozon `klz` CLI. It hosts the **prebuilt binaries, checksums, and install scripts**.
+
+## Install klz CLI
 
 ### macOS / Linux
 
@@ -16,59 +26,59 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
 ```
 
-安装脚本会自动探测操作系统与 CPU 架构，从 [Releases](../../releases) 下载对应平台的二进制并用 `checksums.txt` 做 SHA-256 校验，校验通过后安装到 PATH 目录：
+The installer detects your OS and CPU architecture, downloads the matching binary from [Releases](../../releases), verifies its SHA-256 checksum against `checksums.txt`, and installs it to a PATH directory:
 
-| 平台 | 支持架构 | 默认安装位置 |
+| Platform | Architectures | Default install location |
 | --- | --- | --- |
-| macOS | amd64 (Intel) / arm64 (Apple Silicon) | `/usr/local/bin`（不可写时降级 `~/.local/bin`） |
-| Linux | amd64 / arm64 | `/usr/local/bin`（不可写时降级 `~/.local/bin`） |
-| Windows | amd64 / arm64 | `%LOCALAPPDATA%\Programs\klz`（自动写入用户 PATH） |
+| macOS | amd64 (Intel) / arm64 (Apple Silicon) | `/usr/local/bin` (falls back to `~/.local/bin` if not writable) |
+| Linux | amd64 / arm64 | `/usr/local/bin` (falls back to `~/.local/bin` if not writable) |
+| Windows | amd64 / arm64 | `%LOCALAPPDATA%\Programs\klz` (added to user PATH automatically) |
 
-### 常用选项
+### Common options
 
 ```bash
-# 安装指定版本（默认 latest）
+# Install a specific version (defaults to latest)
 curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --version v0.0.2
 
-# 指定安装目录（无需 sudo）
+# Custom install directory (no sudo required)
 curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --dir ~/.local/bin
 ```
 
-PowerShell 传参方式：
+PowerShell with arguments:
 
 ```powershell
 & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1"))) -Version v0.0.2 -Dir "$env:LOCALAPPDATA\Programs\klz"
 ```
 
-### 环境变量
+### Environment variables
 
-| 变量 | 说明 |
+| Variable | Description |
 | --- | --- |
-| `KLZ_VERSION` | 指定安装版本（等价 `--version`） |
-| `KLZ_INSTALL_DIR` | 指定安装目录（等价 `--dir`） |
-| `KLZ_RELEASE_REPO` | 覆盖 releases 仓库（默认 `MQEnergy/klozon-releases`，用于 fork/私有镜像） |
-| `KLZ_GITHUB_PROXY` | GitHub 镜像前缀，逗号分隔（默认内置 `ghfast.top`、`gh-proxy.com` 回退） |
+| `KLZ_VERSION` | Pin the version to install (same as `--version`) |
+| `KLZ_INSTALL_DIR` | Custom install directory (same as `--dir`) |
+| `KLZ_RELEASE_REPO` | Override the releases repo (default `MQEnergy/klozon-releases`, useful for forks/private mirrors) |
+| `KLZ_GITHUB_PROXY` | Comma-separated GitHub mirror prefixes (built-in fallback includes `ghfast.top`, `gh-proxy.com`) |
 
-## 升级
+## Upgrading
 
-已安装的 `klz` 内置自更新命令，与安装脚本使用同一套资产命名、SHA-256 校验与镜像回退，无需重跑脚本：
+Once installed, `klz` ships with a self-update command that reuses the same asset naming, SHA-256 verification, and mirror fallback as the install script — no need to rerun it:
 
 ```bash
-klz upgrade            # 升级到最新版
-klz upgrade --check    # 仅检查是否有新版本
-klz upgrade --tag v0.0.2   # 升级/回滚到指定版本
+klz upgrade            # upgrade to the latest version
+klz upgrade --check    # check for a new version without installing
+klz upgrade --tag v0.0.2   # upgrade / roll back to a specific version
 ```
 
-## 手动下载
+## Manual download
 
-每个 Release 提供以下资产（`{os}` ∈ `linux/darwin/windows`，`{arch}` ∈ `amd64/arm64`）：
+Each release ships the following assets (`{os}` ∈ `linux/darwin/windows`, `{arch}` ∈ `amd64/arm64`):
 
-- `klz-{os}-{arch}[.exe]`：可直接执行的裸二进制
-- `klz-{os}-{arch}-{tag}.tar.gz` / `.zip`：含 README 的归档包
-- `checksums.txt`：全部资产的 SHA-256 校验和
-- `install.sh` / `install.ps1`：本仓库根目录安装脚本的副本
+- `klz-{os}-{arch}[.exe]`: standalone executable binary
+- `klz-{os}-{arch}-{tag}.tar.gz` / `.zip`: archive bundle including the README
+- `checksums.txt`: SHA-256 checksums for all assets
+- `install.sh` / `install.ps1`: copies of the installers in this repo
 
-手动校验示例：
+Manual verification example:
 
 ```bash
 curl -fsSLO https://github.com/MQEnergy/klozon-releases/releases/latest/download/klz-darwin-arm64
@@ -77,13 +87,13 @@ grep klz-darwin-arm64 checksums.txt | shasum -a 256 -c -
 chmod +x klz-darwin-arm64 && sudo mv klz-darwin-arm64 /usr/local/bin/klz
 ```
 
-## 安装后
+## After installation
 
 ```bash
-klz version          # 验证安装
-klz init             # 在空目录初始化独立站点工作区（详见主仓库 README / 官方文档）
+klz version          # verify the installation
+klz init             # initialize a standalone site workspace in an empty directory
 ```
 
 ## License
 
-MIT License
+[Apache License 2.0](LICENSE)
