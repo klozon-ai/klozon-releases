@@ -2,7 +2,8 @@
 #
 # Usage:
 #   irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
-#   & ([scriptblock]::Create((irm ".../install.ps1"))) -Version v0.0.1 -Dir "$env:LOCALAPPDATA\Programs\klz"
+#   irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+#   $env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm <url> | iex
 #
 # Environment overrides: KLZ_VERSION, KLZ_INSTALL_DIR, KLZ_RELEASE_REPO, KLZ_GITHUB_PROXY
 

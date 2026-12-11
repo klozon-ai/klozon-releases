@@ -23,7 +23,14 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 ### Windows (PowerShell)
 
 ```powershell
+# 标准一行安装（自动获取最新版本）
+irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+
+# 国内镜像加速安装
 irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+
+# 指定版本或安装目录
+$env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
 ```
 
 安装脚本会自动探测操作系统与 CPU 架构，从 [Releases](../../releases) 下载对应平台的二进制并用 `checksums.txt` 做 SHA-256 校验，校验通过后安装到 PATH 目录：
@@ -37,19 +44,14 @@ irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-release
 ### 常用选项
 
 ```bash
-# 安装指定版本（默认 latest）
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --version v0.0.2
+# 标准一行安装（自动获取最新版本）
+curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
 
-# 指定安装目录（无需 sudo）
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --dir ~/.local/bin
-```
+# 国内镜像加速安装
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
 
-PowerShell 传参方式（如指定版本或安装目录）：
-
-```powershell
-$env:KLZ_VERSION = "v0.0.2"
-$env:KLZ_INSTALL_DIR = "$env:LOCALAPPDATA\Programs\klz"
-irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+# 指定版本或安装目录
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --version v0.0.2 --dir ~/.local/bin
 ```
 
 ### 环境变量

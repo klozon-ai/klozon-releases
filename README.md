@@ -23,7 +23,14 @@ curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/insta
 ### Windows (PowerShell)
 
 ```powershell
+# Standard one-line install (fetches the latest release automatically)
+irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+
+# Accelerated install via China GitHub mirror
 irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+
+# Specify a version tag or custom install directory
+$env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
 ```
 
 The installer detects your OS and CPU architecture, downloads the matching binary from [Releases](../../releases), verifies its SHA-256 checksum against `checksums.txt`, and installs it to a PATH directory:
@@ -37,19 +44,14 @@ The installer detects your OS and CPU architecture, downloads the matching binar
 ### Common options
 
 ```bash
-# Install a specific version (defaults to latest)
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --version v0.0.2
+# Standard one-line install (fetches the latest release automatically)
+curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
 
-# Custom install directory (no sudo required)
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --dir ~/.local/bin
-```
+# Accelerated install via China GitHub mirror
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
 
-PowerShell with arguments (e.g. pin a version or custom install directory):
-
-```powershell
-$env:KLZ_VERSION = "v0.0.2"
-$env:KLZ_INSTALL_DIR = "$env:LOCALAPPDATA\Programs\klz"
-irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+# Specify a version tag or custom install directory
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --version v0.0.2 --dir ~/.local/bin
 ```
 
 ### Environment variables
