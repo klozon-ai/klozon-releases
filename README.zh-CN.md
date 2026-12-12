@@ -16,8 +16,12 @@ Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和�
 
 仓库根目录的 `starters.json` 是 `klz init`、`klz starter list` 和
 `npm create @klozon/site` 默认读取的精选清单。请从源码仓库复制经过验证的
-`starters/registry/starters.json`，并在更新版本或 integrity 前先发布对应的
+`klozon-starter/registry/starters.json`，并在更新版本或 integrity 前先发布对应的
 npm Starter 包。清单只保存精选项；`Other` 由客户端自行提供。
+
+在 `@klozon/starter-corporate-standard@1.0.0` 发布到 npm 之前，运行时条目改为
+锁定 `klozon-ai/klozon-starter/artifacts/corporate-standard-1.0.0.tgz` 这个经过
+校验的 tarball。待包与摘要正式发布后，再将 `source` 切回 npm 标识符。
 
 ## 安装 klz CLI
 

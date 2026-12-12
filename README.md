@@ -16,10 +16,16 @@ Official release repository for the Klozon `klz` CLI. It hosts the **prebuilt bi
 
 `starters.json` at the repository root is the default curated registry read by
 `klz init`, `klz starter list`, and `npm create @klozon/site`. Copy the reviewed
-file from `starters/registry/starters.json` in the source repository, then
+file from `klozon-starter/registry/starters.json` in the source repository, then
 publish the matching Starter package to npm before updating its version or
 integrity here. Keep this registry small: it contains curated entries only;
 clients provide the `Other` choice themselves.
+
+Until `@klozon/starter-corporate-standard@1.0.0` is published to npm, the
+runtime entry pins a verified tarball hosted at
+`klozon-ai/klozon-starter/artifacts/corporate-standard-1.0.0.tgz`. Switch the
+`source` back to the npm identifier only after the package and its digest are
+published.
 
 ## Install klz CLI
 
