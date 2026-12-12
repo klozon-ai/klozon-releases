@@ -21,11 +21,14 @@ publish the matching Starter package to npm before updating its version or
 integrity here. Keep this registry small: it contains curated entries only;
 clients provide the `Other` choice themselves.
 
-Until `@klozon/starter-corporate-standard@1.0.0` is published to npm, the
-runtime entry pins a verified tarball hosted at
-`klozon-ai/klozon-starter/artifacts/corporate-standard-1.0.0.tgz`. Switch the
-`source` back to the npm identifier only after the package and its digest are
-published.
+Until `@klozon/starter-corporate-standard` is published to npm at the curated
+version, the runtime entry pins a verified tarball hosted at
+`klozon-ai/klozon-starter/artifacts/corporate-standard-<version>.tgz`. Both
+channels serve identical bytes, so the version and `integrity` never change when
+`source` switches. Switch it back to the npm identifier only after
+`npm view @klozon/starter-corporate-standard@<version> version` returns that
+version: `klz init` resolves npm metadata before downloading, so an early switch
+fails with a 404 instead of a clear integrity error.
 
 ## Install klz CLI
 

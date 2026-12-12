@@ -19,9 +19,12 @@ Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和�
 `klozon-starter/registry/starters.json`，并在更新版本或 integrity 前先发布对应的
 npm Starter 包。清单只保存精选项；`Other` 由客户端自行提供。
 
-在 `@klozon/starter-corporate-standard@1.0.0` 发布到 npm 之前，运行时条目改为
-锁定 `klozon-ai/klozon-starter/artifacts/corporate-standard-1.0.0.tgz` 这个经过
-校验的 tarball。待包与摘要正式发布后，再将 `source` 切回 npm 标识符。
+在 `@klozon/starter-corporate-standard` 以精选版本发布到 npm 之前，运行时条目改为
+锁定 `klozon-ai/klozon-starter/artifacts/corporate-standard-<version>.tgz` 这个经过
+校验的 tarball。两个通道提供完全相同的字节，因此切换 `source` 时版本与 `integrity`
+都不需要改动。只有 `npm view @klozon/starter-corporate-standard@<version> version`
+能返回该版本后，才把 `source` 切回 npm 标识符：`klz init` 会先解析 npm 元数据再下载，
+提前切换会以 404 失败，而不是给出明确的摘要错误。
 
 ## 安装 klz CLI
 
