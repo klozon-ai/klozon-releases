@@ -16,10 +16,15 @@ param(
 $ErrorActionPreference = "Stop"
 $WebBase = "https://github.com"
 
-function Write-Log($msg) { Write-Host $msg }
-function Fail($msg) { Write-Host "Error: $msg" -ForegroundColor Red; exit 1 }
+function Write-Info($msg) { Write-Host "==> " -ForegroundColor Blue -NoNewline; Write-Host $msg }
+function Write-Ok($msg) { Write-Host "✓ " -ForegroundColor Green -NoNewline; Write-Host $msg }
+function Write-Step([int]$Number, [string]$Message) {
+    Write-Info "[$Number/5] $Message"
+}
+function Fail($msg) { Write-Host "✗ Error: " -ForegroundColor Red -NoNewline; Write-Host $msg; exit 1 }
 
 # --- detect architecture ---------------------------------------------------
+Write-Step 1 "Detecting platform"
 $arch = $env:PROCESSOR_ARCHITECTURE
 switch ($arch) {
     "AMD64" { $goarch = "amd64" }
@@ -53,8 +58,9 @@ function Try-Download([string]$Url, [string]$OutFile) {
 }
 
 # --- resolve version -------------------------------------------------------
+Write-Step 2 "Resolving release version"
 if (-not $Version -or $Version -eq "latest") {
-    Write-Log "-> Resolving latest release tag for $Repo..."
+    Write-Info "Looking up latest release for $Repo..."
     $resolved = $null
     try {
         $resp = Invoke-WebRequest -UseBasicParsing -Uri "$WebBase/$Repo/releases/latest" `
@@ -83,12 +89,16 @@ if (-not $Version -or $Version -eq "latest") {
     $Version = $resolved
 }
 if (-not $Version.StartsWith("v")) { $Version = "v$Version" }
-Write-Log "-> Installing klz $Version (windows/$goarch)"
+if ($Version -and $Version -ne "latest") {
+    Write-Info "Target: klz $Version (windows/$goarch)"
+}
 
 # --- pick install dir ------------------------------------------------------
+Write-Step 3 "Preparing install directory"
 if (-not $Dir) {
     $Dir = Join-Path $env:LOCALAPPDATA "Programs\klz"
 }
+Write-Info "Install directory: $Dir"
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
 
 # --- download & verify -----------------------------------------------------
@@ -100,7 +110,7 @@ try {
     $binPath = Join-Path $tmp "klz.exe"
     $sumPath = Join-Path $tmp "checksums.txt"
 
-    Write-Log "-> Downloading $asset"
+    Write-Step 4 "Downloading and verifying $asset"
     if (-not (Try-Download "$baseUrl/$asset" $binPath)) { Fail "download failed for $asset ($Version)" }
     if (-not (Try-Download "$baseUrl/checksums.txt" $sumPath)) { Fail "download failed for checksums.txt" }
 
@@ -116,22 +126,29 @@ try {
 
     $actual = (Get-FileHash -Algorithm SHA256 $binPath).Hash.ToLower()
     if ($actual -ne $expected) { Fail "sha256 mismatch: expected $expected, got $actual" }
-    Write-Log "-> Checksum verified"
+    Write-Ok "SHA-256 checksum verified"
 
     # --- install -----------------------------------------------------------
+    Write-Step 5 "Installing and checking klz"
     $target = Join-Path $Dir "klz.exe"
     Copy-Item -Force $binPath $target
-    Write-Log "-> Installed to $target"
+    Write-Ok "Installed to $target"
 
     # add to user PATH if missing
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    if (-not ($userPath.Split(";") -contains $Dir)) {
-        [Environment]::SetEnvironmentVariable("Path", "$userPath;$Dir", "User")
-        Write-Log "-> Added $Dir to your user PATH (restart your terminal to pick it up)"
+    $pathEntries = if ($userPath) { $userPath -split ";" } else { @() }
+    if ($pathEntries -notcontains $Dir) {
+        $newUserPath = if ($userPath) { "$userPath;$Dir" } else { $Dir }
+        [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
+        Write-Ok "Added $Dir to your user PATH (restart your terminal to use it)"
     }
 
     & $target version
-    Write-Log "Done."
+    if ($LASTEXITCODE -ne 0) { Fail "installed binary could not be run" }
+    Write-Host ""
+    Write-Ok "klz $Version installed successfully"
+    Write-Host "  Install location: $target"
+    Write-Host "  Next: run 'klz version' to verify, then 'klz init' to get started."
 } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }

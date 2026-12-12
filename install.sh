@@ -21,8 +21,27 @@ VERSION="${KLZ_VERSION:-}"
 INSTALL_DIR="${KLZ_INSTALL_DIR:-}"
 WEB_BASE="https://github.com"
 
-log() { printf '%s\n' "$*" >&2; }
-fail() { log "Error: $*"; exit 1; }
+COLOR=0
+if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then COLOR=1; fi
+
+info() {
+  if [ "$COLOR" -eq 1 ]; then printf '\033[1;34m==>\033[0m %s\n' "$*" >&2
+  else printf '==> %s\n' "$*" >&2; fi
+}
+ok() {
+  if [ "$COLOR" -eq 1 ]; then printf '\033[1;32m✓\033[0m %s\n' "$*" >&2
+  else printf 'OK: %s\n' "$*" >&2; fi
+}
+warn() {
+  if [ "$COLOR" -eq 1 ]; then printf '\033[1;33m!\033[0m %s\n' "$*" >&2
+  else printf 'Warning: %s\n' "$*" >&2; fi
+}
+fail() {
+  if [ "$COLOR" -eq 1 ]; then printf '\033[1;31m✗ Error:\033[0m %s\n' "$*" >&2
+  else printf 'Error: %s\n' "$*" >&2; fi
+  exit 1
+}
+step() { info "[$1/5] $2"; }
 
 usage() {
   sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
@@ -46,6 +65,7 @@ need_cmd() {
 need_cmd curl
 
 # --- detect platform -------------------------------------------------------
+step 1 "Detecting platform"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 
@@ -74,14 +94,24 @@ proxies() {
 
 # try_fetch <url> <outfile>: tries url directly, then via proxy mirrors.
 try_fetch() {
-  url="$1"; out="$2"
-  if curl -fsSL --connect-timeout 15 "$url" -o "$out" 2>/dev/null && [ -s "$out" ]; then
+  url="$1"; out="$2"; show_progress="${3:-no}"
+  rm -f "$out"
+  if [ "$show_progress" = "yes" ]; then
+    if curl -fsSL --progress-bar --connect-timeout 15 "$url" -o "$out" && [ -s "$out" ]; then
+      return 0
+    fi
+  elif curl -fsSL --connect-timeout 15 "$url" -o "$out" 2>/dev/null && [ -s "$out" ]; then
     return 0
   fi
   for p in $(proxies); do
     case "$url" in
       https://github.com/*)
-        if curl -fsSL --connect-timeout 15 "${p}${url}" -o "$out" 2>/dev/null && [ -s "$out" ]; then
+        rm -f "$out"
+        if [ "$show_progress" = "yes" ]; then
+          if curl -fsSL --progress-bar --connect-timeout 15 "${p}${url}" -o "$out" && [ -s "$out" ]; then
+            return 0
+          fi
+        elif curl -fsSL --connect-timeout 15 "${p}${url}" -o "$out" 2>/dev/null && [ -s "$out" ]; then
           return 0
         fi
         ;;
@@ -90,8 +120,9 @@ try_fetch() {
   return 1
 }
 
+step 2 "Resolving release version"
 if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
-  log "-> Resolving latest release tag for ${REPO}..."
+  info "Looking up latest release for ${REPO}..."
   FINAL_URL="$(curl -fsSL -o /dev/null -w '%{url_effective}' --connect-timeout 15 \
     "${WEB_BASE}/${REPO}/releases/latest" 2>/dev/null || true)"
   if [ -z "$FINAL_URL" ]; then
@@ -105,9 +136,10 @@ if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
   [ -n "$VERSION" ] || fail "could not resolve latest release tag"
 fi
 case "$VERSION" in v*) ;; *) VERSION="v${VERSION}" ;; esac
-log "-> Installing klz ${VERSION} (${GOOS}/${GOARCH})"
+info "Target: klz ${VERSION} (${GOOS}/${GOARCH})"
 
 # --- pick install dir ------------------------------------------------------
+step 3 "Preparing install directory"
 if [ -z "$INSTALL_DIR" ]; then
   if [ -w /usr/local/bin ]; then
     INSTALL_DIR="/usr/local/bin"
@@ -115,6 +147,7 @@ if [ -z "$INSTALL_DIR" ]; then
     INSTALL_DIR="${HOME}/.local/bin"
   fi
 fi
+info "Install directory: ${INSTALL_DIR}"
 mkdir -p "$INSTALL_DIR" 2>/dev/null || fail "cannot create install dir: $INSTALL_DIR"
 if [ ! -w "$INSTALL_DIR" ]; then
   if command -v sudo >/dev/null 2>&1; then
@@ -131,9 +164,9 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 BASE_URL="${WEB_BASE}/${REPO}/releases/download/${VERSION}"
-log "-> Downloading ${ASSET}"
+step 4 "Downloading and verifying ${ASSET}"
 try_fetch "${BASE_URL}/${ASSET}" "${TMP_DIR}/klz" \
-  || fail "download failed for ${ASSET} (${VERSION})"
+  yes || fail "download failed for ${ASSET} (${VERSION})"
 try_fetch "${BASE_URL}/checksums.txt" "${TMP_DIR}/checksums.txt" \
   || fail "download failed for checksums.txt"
 
@@ -147,19 +180,25 @@ else
   ACTUAL="$(sha256sum "${TMP_DIR}/klz" | awk '{print $1}')"
 fi
 [ "$EXPECTED" = "$ACTUAL" ] || fail "sha256 mismatch: expected $EXPECTED, got $ACTUAL"
-log "-> Checksum verified"
+ok "SHA-256 checksum verified"
 
 # --- install ---------------------------------------------------------------
+step 5 "Installing and checking klz"
 chmod 0755 "${TMP_DIR}/klz"
 $SUDO mv "${TMP_DIR}/klz" "${INSTALL_DIR}/klz"
 $SUDO chmod 0755 "${INSTALL_DIR}/klz"
-log "-> Installed to ${INSTALL_DIR}/klz"
+ok "Installed to ${INSTALL_DIR}/klz"
 
 case ":$PATH:" in
   *":${INSTALL_DIR}:"*) ;;
-  *) log "NOTE: ${INSTALL_DIR} is not in your PATH. Add it, e.g.:"
-     log "  export PATH=\"${INSTALL_DIR}:\$PATH\"" ;;
+  *) warn "${INSTALL_DIR} is not in your PATH. Add it with:"
+     info "export PATH=\"${INSTALL_DIR}:\$PATH\"" ;;
 esac
 
-"${INSTALL_DIR}/klz" version --format json 2>/dev/null || "${INSTALL_DIR}/klz" version || true
-log "Done."
+if ! "${INSTALL_DIR}/klz" version --format json 2>/dev/null; then
+  "${INSTALL_DIR}/klz" version || fail "installed binary could not be run"
+fi
+printf '\n'
+ok "klz ${VERSION} installed successfully"
+printf '  Install location: %s\n' "${INSTALL_DIR}/klz" >&2
+printf '  Next: run "klz version" to verify, then "klz init" to get started.\n' >&2
