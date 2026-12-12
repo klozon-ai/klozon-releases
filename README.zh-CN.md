@@ -25,23 +25,23 @@ npm Starter 包。清单只保存精选项；`Other` 由客户端自行提供。
 
 ```bash
 # 标准一行安装（自动获取最新版本）
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 
 # 国内镜像加速安装
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
 # 标准一行安装（自动获取最新版本）
-irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 
 # 国内镜像加速安装
-irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 
 # 指定版本或安装目录
-$env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+$env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 ```
 
 安装脚本会自动探测操作系统与 CPU 架构，从 [Releases](../../releases) 下载对应平台的二进制并用 `checksums.txt` 做 SHA-256 校验，校验通过后安装到 PATH 目录：
@@ -56,13 +56,13 @@ $env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top
 
 ```bash
 # 标准一行安装（自动获取最新版本）
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 
 # 国内镜像加速安装
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 
 # 指定版本或安装目录
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --version v0.0.2 --dir ~/.local/bin
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh -s -- --version v0.0.2 --dir ~/.local/bin
 ```
 
 ### 环境变量
@@ -71,7 +71,7 @@ curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-
 | --- | --- |
 | `KLZ_VERSION` | 指定安装版本（等价 `--version`） |
 | `KLZ_INSTALL_DIR` | 指定安装目录（等价 `--dir`） |
-| `KLZ_RELEASE_REPO` | 覆盖 releases 仓库（默认 `MQEnergy/klozon-releases`，用于 fork/私有镜像） |
+| `KLZ_RELEASE_REPO` | 覆盖 releases 仓库（默认 `klozon-ai/klozon-releases`，用于 fork/私有镜像） |
 | `KLZ_GITHUB_PROXY` | GitHub 镜像前缀，逗号分隔（默认内置 `ghfast.top`、`gh-proxy.com` 回退） |
 
 ## 升级
@@ -96,8 +96,8 @@ klz upgrade --tag v0.0.2   # 升级/回滚到指定版本
 手动校验示例：
 
 ```bash
-curl -fsSLO https://github.com/MQEnergy/klozon-releases/releases/latest/download/klz-darwin-arm64
-curl -fsSLO https://github.com/MQEnergy/klozon-releases/releases/latest/download/checksums.txt
+curl -fsSLO https://github.com/klozon-ai/klozon-releases/releases/latest/download/klz-darwin-arm64
+curl -fsSLO https://github.com/klozon-ai/klozon-releases/releases/latest/download/checksums.txt
 grep klz-darwin-arm64 checksums.txt | shasum -a 256 -c -
 chmod +x klz-darwin-arm64 && sudo mv klz-darwin-arm64 /usr/local/bin/klz
 ```

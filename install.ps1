@@ -1,8 +1,8 @@
 # Install script for the klz CLI (Windows PowerShell 5.1+ / PowerShell 7+).
 #
 # Usage:
-#   irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
-#   irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
+#   irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 #   $env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm <url> | iex
 #
 # Environment overrides: KLZ_VERSION, KLZ_INSTALL_DIR, KLZ_RELEASE_REPO, KLZ_GITHUB_PROXY
@@ -10,7 +10,7 @@
 param(
     [string]$Version = $env:KLZ_VERSION,
     [string]$Dir = $env:KLZ_INSTALL_DIR,
-    [string]$Repo = $(if ($env:KLZ_RELEASE_REPO) { $env:KLZ_RELEASE_REPO } else { "MQEnergy/klozon-releases" })
+    [string]$Repo = $(if ($env:KLZ_RELEASE_REPO) { $env:KLZ_RELEASE_REPO } else { "klozon-ai/klozon-releases" })
 )
 
 $ErrorActionPreference = "Stop"

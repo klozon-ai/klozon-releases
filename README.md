@@ -27,23 +27,23 @@ clients provide the `Other` choice themselves.
 
 ```bash
 # Standard one-line install (fetches the latest release automatically)
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 
 # Accelerated install via China GitHub mirror
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
 # Standard one-line install (fetches the latest release automatically)
-irm https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 
 # Accelerated install via China GitHub mirror
-irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 
 # Specify a version tag or custom install directory
-$env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.ps1 | iex
+$env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 ```
 
 The installer detects your OS and CPU architecture, downloads the matching binary from [Releases](../../releases), verifies its SHA-256 checksum against `checksums.txt`, and installs it to a PATH directory:
@@ -58,13 +58,13 @@ The installer detects your OS and CPU architecture, downloads the matching binar
 
 ```bash
 # Standard one-line install (fetches the latest release automatically)
-curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 
 # Accelerated install via China GitHub mirror
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 
 # Specify a version tag or custom install directory
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh -s -- --version v0.0.2 --dir ~/.local/bin
+curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh -s -- --version v0.0.2 --dir ~/.local/bin
 ```
 
 ### Environment variables
@@ -73,7 +73,7 @@ curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/MQEnergy/klozon-
 | --- | --- |
 | `KLZ_VERSION` | Pin the version to install (same as `--version`) |
 | `KLZ_INSTALL_DIR` | Custom install directory (same as `--dir`) |
-| `KLZ_RELEASE_REPO` | Override the releases repo (default `MQEnergy/klozon-releases`, useful for forks/private mirrors) |
+| `KLZ_RELEASE_REPO` | Override the releases repo (default `klozon-ai/klozon-releases`, useful for forks/private mirrors) |
 | `KLZ_GITHUB_PROXY` | Comma-separated GitHub mirror prefixes (built-in fallback includes `ghfast.top`, `gh-proxy.com`) |
 
 ## Upgrading
@@ -98,8 +98,8 @@ Each release ships the following assets (`{os}` ∈ `linux/darwin/windows`, `{ar
 Manual verification example:
 
 ```bash
-curl -fsSLO https://github.com/MQEnergy/klozon-releases/releases/latest/download/klz-darwin-arm64
-curl -fsSLO https://github.com/MQEnergy/klozon-releases/releases/latest/download/checksums.txt
+curl -fsSLO https://github.com/klozon-ai/klozon-releases/releases/latest/download/klz-darwin-arm64
+curl -fsSLO https://github.com/klozon-ai/klozon-releases/releases/latest/download/checksums.txt
 grep klz-darwin-arm64 checksums.txt | shasum -a 256 -c -
 chmod +x klz-darwin-arm64 && sudo mv klz-darwin-arm64 /usr/local/bin/klz
 ```

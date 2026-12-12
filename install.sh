@@ -2,13 +2,13 @@
 # Install script for the klz CLI (macOS / Linux).
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/MQEnergy/klozon-releases/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
 #   curl -fsSL ... | sh -s -- --version v0.0.1 --dir /usr/local/bin
 #
 # Options:
 #   --version TAG   Install a specific release tag (default: latest)
 #   --dir PATH      Install directory (default: /usr/local/bin, fallback: ~/.local/bin)
-#   --repo OWNER/R  Override the GitHub releases repo (default: MQEnergy/klozon-releases)
+#   --repo OWNER/R  Override the GitHub releases repo (default: klozon-ai/klozon-releases)
 #   -h, --help      Show this help
 #
 # Environment:
@@ -16,7 +16,7 @@
 
 set -eu
 
-REPO="${KLZ_RELEASE_REPO:-MQEnergy/klozon-releases}"
+REPO="${KLZ_RELEASE_REPO:-klozon-ai/klozon-releases}"
 VERSION="${KLZ_VERSION:-}"
 INSTALL_DIR="${KLZ_INSTALL_DIR:-}"
 WEB_BASE="https://github.com"
