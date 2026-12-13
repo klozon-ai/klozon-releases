@@ -22,8 +22,8 @@ integrity here. Keep this registry small: it contains curated entries only;
 clients provide the `Other` choice themselves.
 
 Until `@klozon/starter-corporate-standard` is published to npm at the curated
-version, the runtime entry pins a verified tarball hosted at
-`klozon-ai/klozon-starter/artifacts/corporate-standard-<version>.tgz`. Both
+version, the runtime entry pins a verified tarball hosted in this repository at
+`artifacts/corporate-standard-<version>.tgz`. Both
 channels serve identical bytes, so the version and `integrity` never change when
 `source` switches. Switch it back to the npm identifier only after
 `npm view @klozon/starter-corporate-standard@<version> version` returns that
