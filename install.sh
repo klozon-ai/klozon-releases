@@ -241,9 +241,7 @@ case ":$PATH:" in
      info "export PATH=\"${INSTALL_DIR}:\$PATH\"" ;;
 esac
 
-if ! "${INSTALL_DIR}/klz" version --format json 2>/dev/null; then
-  "${INSTALL_DIR}/klz" version || fail "installed binary could not be run"
-fi
+"${INSTALL_DIR}/klz" version || fail "installed binary could not be run"
 printf '\n'
 ok "klz ${VERSION} installed successfully"
 printf '  Install location: %s\n' "${INSTALL_DIR}/klz" >&2
