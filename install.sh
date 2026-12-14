@@ -20,6 +20,7 @@ REPO="${KLZ_RELEASE_REPO:-klozon-ai/klozon-releases}"
 VERSION="${KLZ_VERSION:-}"
 INSTALL_DIR="${KLZ_INSTALL_DIR:-}"
 WEB_BASE="https://github.com"
+ACTIVE_PREFIX=""
 
 COLOR=0
 if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then COLOR=1; fi
@@ -88,34 +89,73 @@ proxies() {
   if [ -n "${KLZ_GITHUB_PROXY:-}" ]; then
     printf '%s' "$KLZ_GITHUB_PROXY" | tr ',' '\n'
   else
-    printf '%s\n' "https://ghfast.top/" "https://gh-proxy.com/"
+    printf '%s\n' "https://ghfast.top/" "https://gh-proxy.com/" "https://ghproxy.net/" "https://hub.gitmirror.com/"
   fi
 }
 
-# try_fetch <url> <outfile>: tries url directly, then via proxy mirrors.
-try_fetch() {
-  url="$1"; out="$2"; show_progress="${3:-no}"
-  rm -f "$out"
-  if [ "$show_progress" = "yes" ]; then
-    if curl -fsSL --progress-bar --connect-timeout 15 "$url" -o "$out" && [ -s "$out" ]; then
-      return 0
-    fi
-  elif curl -fsSL --connect-timeout 15 "$url" -o "$out" 2>/dev/null && [ -s "$out" ]; then
-    return 0
+normalize_proxy() {
+  case "$1" in
+    ""|direct) printf '%s' "$1" ;;
+    */) printf '%s' "$1" ;;
+    *) printf '%s/' "$1" ;;
+  esac
+}
+
+# Emit ordered source prefixes (mirrors first, direct GitHub fallback last).
+source_candidates() {
+  if [ -n "$ACTIVE_PREFIX" ]; then
+    printf '%s\n' "$ACTIVE_PREFIX"
   fi
   for p in $(proxies); do
-    case "$url" in
-      https://github.com/*)
-        rm -f "$out"
-        if [ "$show_progress" = "yes" ]; then
-          if curl -fsSL --progress-bar --connect-timeout 15 "${p}${url}" -o "$out" && [ -s "$out" ]; then
-            return 0
-          fi
-        elif curl -fsSL --connect-timeout 15 "${p}${url}" -o "$out" 2>/dev/null && [ -s "$out" ]; then
-          return 0
-        fi
-        ;;
+    p="$(normalize_proxy "$p")"
+    if [ -n "$p" ] && [ "$p" != "$ACTIVE_PREFIX" ]; then
+      printf '%s\n' "$p"
+    fi
+  done
+  if [ "$ACTIVE_PREFIX" != "direct" ]; then
+    case ",${KLZ_GITHUB_PROXY:-}," in
+      *,direct,*) ;;
+      *) printf '%s\n' "direct" ;;
     esac
+  fi
+}
+
+build_url() {
+  prefix="$1"; url="$2"
+  if [ "$prefix" = "direct" ]; then
+    printf '%s' "$url"
+  else
+    printf '%s%s' "$prefix" "$url"
+  fi
+}
+
+# try_fetch <url> <outfile> [show_progress]: tries candidate sources with slow-link fallback.
+try_fetch() {
+  url="$1"; out="$2"; show_progress="${3:-no}"
+  for src in $(source_candidates); do
+    case "$url" in
+      https://github.com/*) ;;
+      *) [ "$src" = "direct" ] || continue ;;
+    esac
+    target="$(build_url "$src" "$url")"
+    rm -f "$out"
+    if [ "$show_progress" = "yes" ]; then
+      if [ "$src" = "direct" ]; then
+        info "Fetching directly from github.com..."
+      else
+        info "Fetching via mirror ${src}..."
+      fi
+      if curl -fL --progress-bar --connect-timeout 8 --speed-limit 51200 --speed-time 10 "$target" -o "$out" && [ -s "$out" ]; then
+        ACTIVE_PREFIX="$src"
+        return 0
+      fi
+      warn "Download from ${src} failed or too slow, trying next source..."
+    else
+      if curl -fsSL --connect-timeout 8 --max-time 15 "$target" -o "$out" 2>/dev/null && [ -s "$out" ]; then
+        ACTIVE_PREFIX="$src"
+        return 0
+      fi
+    fi
   done
   return 1
 }
@@ -123,15 +163,21 @@ try_fetch() {
 step 2 "Resolving release version"
 if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
   info "Looking up latest release for ${REPO}..."
-  FINAL_URL="$(curl -fsSL -o /dev/null -w '%{url_effective}' --connect-timeout 15 \
-    "${WEB_BASE}/${REPO}/releases/latest" 2>/dev/null || true)"
-  if [ -z "$FINAL_URL" ]; then
-    for p in $(proxies); do
-      FINAL_URL="$(curl -fsSL -o /dev/null -w '%{url_effective}' --connect-timeout 15 \
-        "${p}${WEB_BASE}/${REPO}/releases/latest" 2>/dev/null || true)"
-      [ -n "$FINAL_URL" ] && break
-    done
-  fi
+  FINAL_URL=""
+  for src in $(source_candidates); do
+    target="$(build_url "$src" "${WEB_BASE}/${REPO}/releases/latest")"
+    FINAL_URL="$(curl -fsSLI -o /dev/null -w '%{url_effective}' --connect-timeout 6 --max-time 12 \
+      "$target" 2>/dev/null || true)"
+    case "$FINAL_URL" in
+      */releases/tag/*)
+        ACTIVE_PREFIX="$src"
+        break
+        ;;
+      *)
+        FINAL_URL=""
+        ;;
+    esac
+  done
   VERSION="$(printf '%s' "$FINAL_URL" | sed -n 's|.*/releases/tag/\([^/?]*\).*|\1|p')"
   [ -n "$VERSION" ] || fail "could not resolve latest release tag"
 fi
