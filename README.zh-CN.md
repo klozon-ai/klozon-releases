@@ -10,21 +10,21 @@
 
 [English](README.md) | **简体中文**
 
-Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和、安装脚本与精选 Starter 清单**。
+Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和、安装脚本、精选 Starter 清单与模板制品**。
 
 ## 精选 Starter 清单
 
 仓库根目录的 `starters.json` 是 `klz init`、`klz starter list` 和
-`npm create @klozon/site` 默认读取的精选清单。请从源码仓库复制经过验证的
-`klozon-starter/registry/starters.json`，并在更新版本或 integrity 前先发布对应的
-npm Starter 包。清单只保存精选项；`Other` 由客户端自行提供。
+`npm create @klozon-ai/site` 默认读取的精选清单。请从源码仓库复制经过验证的
+`klozon-starter/registry/starters.json`，并将对应版本经过校验的 tarball 放入
+`artifacts/<id>-<version>.tgz`，再更新清单中的版本或 `integrity`。清单只保存精选项；
+`Other` 由客户端自行提供。
 
-在 `@klozon/starter-corporate-standard` 以精选版本发布到 npm 之前，运行时条目改为
-锁定本仓库 `artifacts/corporate-standard-<version>.tgz` 这个经过
-校验的 tarball。两个通道提供完全相同的字节，因此切换 `source` 时版本与 `integrity`
-都不需要改动。只有 `npm view @klozon/starter-corporate-standard@<version> version`
-能返回该版本后，才把 `source` 切回 npm 标识符：`klz init` 会先解析 npm 元数据再下载，
-提前切换会以 404 失败，而不是给出明确的摘要错误。
+目前所有精选 Starter 均直接通过本仓库 `artifacts/<id>-<version>.tgz` 中的校验 tarball
+分发，不再单独以 npm 包（如 `@klozon-ai/starter-corporate-standard`）形式发布。
+如果后续有模板改为通过 npm 发布，也必须在确认 `npm view <package>@<version> version`
+能够正常返回对应版本后，才可把 `source` 切换为 npm 包名：`klz init` 会先解析 npm
+元数据再下载，提前切换会直接以 404 失败。
 
 ## 安装 klz CLI
 

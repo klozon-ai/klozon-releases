@@ -10,25 +10,23 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Official release repository for the Klozon `klz` CLI. It hosts the **prebuilt binaries, checksums, install scripts, and curated Starter registry**.
+Official release repository for the Klozon `klz` CLI. It hosts the **prebuilt binaries, checksums, install scripts, curated Starter registry, and template artifacts**.
 
 ## Curated Starter registry
 
 `starters.json` at the repository root is the default curated registry read by
-`klz init`, `klz starter list`, and `npm create @klozon/site`. Copy the reviewed
-file from `klozon-starter/registry/starters.json` in the source repository, then
-publish the matching Starter package to npm before updating its version or
-integrity here. Keep this registry small: it contains curated entries only;
-clients provide the `Other` choice themselves.
+`klz init`, `klz starter list`, and `npm create @klozon-ai/site`. Copy the reviewed
+`klozon-starter/registry/starters.json` from the source repository and place the
+matching verified tarball under `artifacts/<id>-<version>.tgz` before updating
+its version or `integrity` here. Keep this registry small: it contains curated
+entries only; clients provide the `Other` choice themselves.
 
-Until `@klozon/starter-corporate-standard` is published to npm at the curated
-version, the runtime entry pins a verified tarball hosted in this repository at
-`artifacts/corporate-standard-<version>.tgz`. Both
-channels serve identical bytes, so the version and `integrity` never change when
-`source` switches. Switch it back to the npm identifier only after
-`npm view @klozon/starter-corporate-standard@<version> version` returns that
-version: `klz init` resolves npm metadata before downloading, so an early switch
-fails with a 404 instead of a clear integrity error.
+All curated Starters are currently distributed directly via verified tarballs in
+`artifacts/<id>-<version>.tgz` rather than separate npm packages (such as
+`@klozon-ai/starter-corporate-standard`). If a Starter is published via npm in
+the future, switch its `source` to the npm package identifier only after
+`npm view <package>@<version> version` returns that version: `klz init`
+resolves npm metadata before downloading, so an early switch fails with a 404.
 
 ## Install klz CLI
 
