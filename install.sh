@@ -3,7 +3,7 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
-#   curl -fsSL ... | sh -s -- --version v0.0.1 --dir /usr/local/bin
+#   curl -fsSL ... | sh -s -- --version v1.3.0 --dir /usr/local/bin
 #
 # Options:
 #   --version TAG   Install a specific release tag (default: latest)
@@ -20,6 +20,7 @@ REPO="${KLZ_RELEASE_REPO:-klozon-ai/klozon-releases}"
 VERSION="${KLZ_VERSION:-}"
 INSTALL_DIR="${KLZ_INSTALL_DIR:-}"
 WEB_BASE="https://github.com"
+OFFLINE_DIR="${KLZ_OFFLINE_DIR:-}"
 ACTIVE_PREFIX=""
 
 COLOR=0
@@ -63,7 +64,7 @@ need_cmd() {
   command -v "$1" >/dev/null 2>&1 || fail "required command '$1' not found in PATH"
 }
 
-need_cmd curl
+[ -n "$OFFLINE_DIR" ] || need_cmd curl
 
 # --- detect platform -------------------------------------------------------
 step 1 "Detecting platform"
@@ -161,6 +162,9 @@ try_fetch() {
 }
 
 step 2 "Resolving release version"
+if [ -n "$OFFLINE_DIR" ] && { [ -z "$VERSION" ] || [ "$VERSION" = latest ]; }; then
+  fail "Set an explicit KLZ_VERSION when installing from verified offline assets."
+fi
 if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
   info "Looking up latest release for ${REPO}..."
   FINAL_URL=""
@@ -182,6 +186,7 @@ if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
   [ -n "$VERSION" ] || fail "could not resolve latest release tag"
 fi
 case "$VERSION" in v*) ;; *) VERSION="v${VERSION}" ;; esac
+printf '%s\n' "$VERSION" | grep -Eq '^v[0-9]+[.][0-9]+[.][0-9]+$' || fail "expected vX.Y.Z"
 info "Target: klz ${VERSION} (${GOOS}/${GOARCH})"
 
 # --- pick install dir ------------------------------------------------------
@@ -211,11 +216,16 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 BASE_URL="${WEB_BASE}/${REPO}/releases/download/${VERSION}"
 step 4 "Downloading and verifying ${ASSET}"
+if [ -n "$OFFLINE_DIR" ]; then
+  cp "$OFFLINE_DIR/$ASSET" "$TMP_DIR/klz"
+  cp "$OFFLINE_DIR/checksums.txt" "$TMP_DIR/checksums.txt"
+else
 try_fetch "${BASE_URL}/${ASSET}" "${TMP_DIR}/klz" \
   yes || fail "download failed for ${ASSET} (${VERSION})"
 try_fetch "${BASE_URL}/checksums.txt" "${TMP_DIR}/checksums.txt" \
   || fail "download failed for checksums.txt"
 
+fi
 EXPECTED="$(awk -v a="$ASSET" '{n=$2; sub(/^\*/,"",n); if (n==a) print $1}' "${TMP_DIR}/checksums.txt" | head -n1)"
 [ -n "$EXPECTED" ] || fail "no checksum entry for ${ASSET} in checksums.txt"
 
@@ -231,6 +241,8 @@ ok "SHA-256 checksum verified"
 # --- install ---------------------------------------------------------------
 step 5 "Installing and checking klz"
 chmod 0755 "${TMP_DIR}/klz"
+META="$("${TMP_DIR}/klz" version --format json)" || fail "candidate cannot run"
+printf '%s\n' "$META" | grep -Fq '"version": "'"${VERSION}"'"'  || fail "candidate tag mismatch"
 $SUDO mv "${TMP_DIR}/klz" "${INSTALL_DIR}/klz"
 $SUDO chmod 0755 "${INSTALL_DIR}/klz"
 ok "Installed to ${INSTALL_DIR}/klz"
@@ -245,4 +257,4 @@ esac
 printf '\n'
 ok "klz ${VERSION} installed successfully"
 printf '  Install location: %s\n' "${INSTALL_DIR}/klz" >&2
-printf '  Next: run "klz version" to verify, then "klz init" to get started.\n' >&2
+printf '  Next: run "klz version" to verify, then "klz new my-site --starter blank". Use Node.js 22.14+ (22.x) or 24.x and pnpm 10.28.2 for web projects.\n' >&2

@@ -1,121 +1,33 @@
-```text
-  _  __ _     ______
- | |/ /| |   |__  /
- | ' / | |      / /
- | . \ | |___  / /__
- |_|\_\|_____|/_____|
+# Klozon 1.3.0 安装
+
+正式版发布后再使用以下公开入口。建站需要 Node.js 22.14 以上的 22.x 或 24.x、pnpm 10.28.2。默认使用 SQLite，安装 Git 可自动初始化仓库。无需 Go、Docker、私有镜像或开发者源码。macOS、Linux 和 Windows 提供 amd64、arm64 产物。安装器先核对摘要及版本，再覆盖可执行文件。
+
+## macOS and Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh -s -- --version v1.3.0
 ```
 
-# klozon-releases
-
-[English](README.md) | **简体中文**
-
-Klozon `klz` CLI 的官方发布仓库，承载**预编译二进制、校验和、安装脚本、精选 Starter 清单与模板制品**。
-
-## 精选 Starter 清单
-
-仓库根目录的 `starters.json` 是 `klz init`、`klz starter list` 和
-`npm create @klozon-ai/site` 默认读取的精选清单。请从源码仓库复制经过验证的
-`klozon-starter/registry/starters.json`，并将对应版本经过校验的 tarball 放入
-`artifacts/<id>-<version>.tgz`，再更新清单中的版本或 `integrity`。清单只保存精选项；
-`Other` 由客户端自行提供。
-
-目前所有精选 Starter 均直接通过本仓库 `artifacts/<id>-<version>.tgz` 中的校验 tarball
-分发，不再单独以 npm 包（如 `@klozon-ai/starter-corporate-standard`）形式发布。
-如果后续有模板改为通过 npm 发布，也必须在确认 `npm view <package>@<version> version`
-能够正常返回对应版本后，才可把 `source` 切换为 npm 包名：`klz init` 会先解析 npm
-元数据再下载，提前切换会直接以 404 失败。
-
-## 安装 klz CLI
-
-### macOS / Linux
-
-```bash
-# 标准一行安装（自动获取最新版本）
-curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
-
-# 国内镜像加速安装
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
-```
-
-### Windows (PowerShell)
+## Windows PowerShell
 
 ```powershell
-# 标准一行安装（自动获取最新版本）
+$env:KLZ_VERSION = "v1.3.0"
 irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
-
-# 国内镜像加速安装
-irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
-
-# 指定版本或安装目录
-$env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 ```
 
-安装脚本会自动探测操作系统与 CPU 架构，从 [Releases](../../releases) 下载对应平台的二进制并用 `checksums.txt` 做 SHA-256 校验，校验通过后安装到 PATH 目录：
+## 创建第一个项目
 
-| 平台 | 支持架构 | 默认安装位置 |
-| --- | --- | --- |
-| macOS | amd64 (Intel) / arm64 (Apple Silicon) | `/usr/local/bin`（不可写时降级 `~/.local/bin`） |
-| Linux | amd64 / arm64 | `/usr/local/bin`（不可写时降级 `~/.local/bin`） |
-| Windows | amd64 / arm64 | `%LOCALAPPDATA%\Programs\klz`（自动写入用户 PATH） |
-
-### 常用选项
-
-```bash
-# 标准一行安装（自动获取最新版本）
-curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
-
-# 国内镜像加速安装
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
-
-# 指定版本或安装目录
-curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh -s -- --version v0.0.2 --dir ~/.local/bin
+```sh
+node --version
+pnpm --version
+klz version --format json
+klz template list
+klz new my-site --template corporate-standard --style minimal-light --locale zh-CN --with-examples
+cd my-site
+klz doctor --intent build --format json
+klz dev
 ```
 
-### 环境变量
+选择基础站可执行 klz new demo --starter base，空白站选择 --starter blank。使用 npx skills add klozon-ai/klozon-skills --all 安装四个技能。检查实际 PATH，在 Windows 可使用 Get-Command klz。
 
-| 变量 | 说明 |
-| --- | --- |
-| `KLZ_VERSION` | 指定安装版本（等价 `--version`） |
-| `KLZ_INSTALL_DIR` | 指定安装目录（等价 `--dir`） |
-| `KLZ_RELEASE_REPO` | 覆盖 releases 仓库（默认 `klozon-ai/klozon-releases`，用于 fork/私有镜像） |
-| `KLZ_GITHUB_PROXY` | GitHub 镜像前缀，逗号分隔（默认内置 `ghfast.top`、`gh-proxy.com` 回退） |
-
-## 升级
-
-已安装的 `klz` 内置自更新命令，与安装脚本使用同一套资产命名、SHA-256 校验与镜像回退，无需重跑脚本：
-
-```bash
-klz upgrade            # 升级到最新版
-klz upgrade --check    # 仅检查是否有新版本
-klz upgrade --tag v0.0.2   # 升级/回滚到指定版本
-```
-
-## 手动下载
-
-每个 Release 提供以下资产（`{os}` ∈ `linux/darwin/windows`，`{arch}` ∈ `amd64/arm64`）：
-
-- `klz-{os}-{arch}[.exe]`：可直接执行的裸二进制
-- `klz-{os}-{arch}-{tag}.tar.gz` / `.zip`：含 README 的归档包
-- `checksums.txt`：全部资产的 SHA-256 校验和
-- `install.sh` / `install.ps1`：本仓库根目录安装脚本的副本
-
-手动校验示例：
-
-```bash
-curl -fsSLO https://github.com/klozon-ai/klozon-releases/releases/latest/download/klz-darwin-arm64
-curl -fsSLO https://github.com/klozon-ai/klozon-releases/releases/latest/download/checksums.txt
-grep klz-darwin-arm64 checksums.txt | shasum -a 256 -c -
-chmod +x klz-darwin-arm64 && sudo mv klz-darwin-arm64 /usr/local/bin/klz
-```
-
-## 安装后
-
-```bash
-klz version          # 验证安装
-klz init             # 在空目录初始化独立站点工作区
-```
-
-## License
-
-[Apache License 2.0](LICENSE)
+行业目录固定在 https://raw.githubusercontent.com/klozon-ai/klozon-templates/v1.3.0/templates.json 。基础包固定为 @klozon-ai/starter@1.3.0。缺少对应版本时停止并报告，不自动降级。离线核验可同时指定 KLZ_VERSION 和 KLZ_OFFLINE_DIR，目录应包含可信的二进制及 checksums.txt。安装 CLI 不会发布网站。

@@ -3,7 +3,7 @@
 # Usage:
 #   irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 #   irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
-#   $env:KLZ_VERSION="v0.0.2"; $env:KLZ_INSTALL_DIR="D:\klz"; irm <url> | iex
+#   $env:KLZ_VERSION="v1.3.0"; $env:KLZ_INSTALL_DIR="D:\klz"; irm <url> | iex
 #
 # Environment overrides: KLZ_VERSION, KLZ_INSTALL_DIR, KLZ_RELEASE_REPO, KLZ_GITHUB_PROXY
 
@@ -25,7 +25,7 @@ function Fail($msg) { Write-Host "✗ Error: " -ForegroundColor Red -NoNewline; 
 
 # --- detect architecture ---------------------------------------------------
 Write-Step 1 "Detecting platform"
-$arch = $env:PROCESSOR_ARCHITECTURE
+$arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 switch ($arch) {
     "AMD64" { $goarch = "amd64" }
     "ARM64" { $goarch = "arm64" }
@@ -59,6 +59,7 @@ function Try-Download([string]$Url, [string]$OutFile) {
 
 # --- resolve version -------------------------------------------------------
 Write-Step 2 "Resolving release version"
+if ($env:KLZ_OFFLINE_DIR -and (-not $Version -or $Version -eq "latest")) { Fail "Offline installation requires KLZ_VERSION" }
 if (-not $Version -or $Version -eq "latest") {
     Write-Info "Looking up latest release for $Repo..."
     $resolved = $null
@@ -90,6 +91,7 @@ if (-not $Version -or $Version -eq "latest") {
 }
 if (-not $Version.StartsWith("v")) { $Version = "v$Version" }
 if ($Version -and $Version -ne "latest") {
+    if ($Version -notmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') { Fail "expected vX.Y.Z" }
     Write-Info "Target: klz $Version (windows/$goarch)"
 }
 
@@ -111,9 +113,14 @@ try {
     $sumPath = Join-Path $tmp "checksums.txt"
 
     Write-Step 4 "Downloading and verifying $asset"
-    if (-not (Try-Download "$baseUrl/$asset" $binPath)) { Fail "download failed for $asset ($Version)" }
-    if (-not (Try-Download "$baseUrl/checksums.txt" $sumPath)) { Fail "download failed for checksums.txt" }
+    if ($env:KLZ_OFFLINE_DIR) {
+        Copy-Item -LiteralPath (Join-Path $env:KLZ_OFFLINE_DIR $asset) -Destination $binPath
+        Copy-Item -LiteralPath (Join-Path $env:KLZ_OFFLINE_DIR "checksums.txt") -Destination $sumPath
+    } else {
+        if (-not (Try-Download "$baseUrl/$asset" $binPath)) { Fail "download failed for $asset ($Version)" }
+        if (-not (Try-Download "$baseUrl/checksums.txt" $sumPath)) { Fail "download failed for checksums.txt" }
 
+    }
     $expected = $null
     foreach ($line in Get-Content $sumPath) {
         $parts = $line.Trim() -split "\s+"
@@ -131,6 +138,8 @@ try {
     # --- install -----------------------------------------------------------
     Write-Step 5 "Installing and checking klz"
     $target = Join-Path $Dir "klz.exe"
+    $metadata = & $binPath version --format json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $metadata.data.version -ne $Version) { Fail "candidate tag mismatch" }
     Copy-Item -Force $binPath $target
     Write-Ok "Installed to $target"
 
@@ -143,12 +152,13 @@ try {
         Write-Ok "Added $Dir to your user PATH (restart your terminal to use it)"
     }
 
+    $env:Path = "$Dir;$env:Path"
     & $target version
     if ($LASTEXITCODE -ne 0) { Fail "installed binary could not be run" }
     Write-Host ""
     Write-Ok "klz $Version installed successfully"
     Write-Host "  Install location: $target"
-    Write-Host "  Next: run 'klz version' to verify, then 'klz init' to get started."
+    Write-Host "  Next: run 'klz version' to verify, then 'klz new my-site --starter blank'. Web projects require Node.js 22.14+ (22.x) or 24.x and pnpm 10.28.2."
 } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
