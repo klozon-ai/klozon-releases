@@ -13,6 +13,7 @@
 #
 # Environment:
 #   KLZ_VERSION, KLZ_INSTALL_DIR, KLZ_RELEASE_REPO, KLZ_GITHUB_PROXY (comma-separated mirror prefixes)
+#   KLZ_DOWNLOAD_TIMEOUT (seconds, default 3600 across all payload attempts)
 
 set -eu
 
@@ -22,6 +23,8 @@ INSTALL_DIR="${KLZ_INSTALL_DIR:-}"
 WEB_BASE="https://github.com"
 OFFLINE_DIR="${KLZ_OFFLINE_DIR:-}"
 ACTIVE_PREFIX=""
+# A single deadline covers all data sources and retries.
+DOWNLOAD_TIMEOUT="${KLZ_DOWNLOAD_TIMEOUT:-3600}"
 
 COLOR=0
 if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then COLOR=1; fi
@@ -90,7 +93,7 @@ proxies() {
   if [ -n "${KLZ_GITHUB_PROXY:-}" ]; then
     printf '%s' "$KLZ_GITHUB_PROXY" | tr ',' '\n'
   else
-    printf '%s\n' "https://ghfast.top/" "https://gh-proxy.com/" "https://ghproxy.net/" "https://hub.gitmirror.com/"
+    printf '%s\n' direct "https://ghfast.top/" "https://gh-proxy.com/" "https://ghproxy.net/" "https://hub.gitmirror.com/"
   fi
 }
 
@@ -102,7 +105,7 @@ normalize_proxy() {
   esac
 }
 
-# Emit ordered source prefixes (mirrors first, direct GitHub fallback last).
+# Prefer GitHub unless the operator has explicitly selected mirrors.
 source_candidates() {
   if [ -n "$ACTIVE_PREFIX" ]; then
     printf '%s\n' "$ACTIVE_PREFIX"
@@ -113,7 +116,7 @@ source_candidates() {
       printf '%s\n' "$p"
     fi
   done
-  if [ "$ACTIVE_PREFIX" != "direct" ]; then
+  if [ -n "${KLZ_GITHUB_PROXY:-}" ] && [ "$ACTIVE_PREFIX" != "direct" ]; then
     case ",${KLZ_GITHUB_PROXY:-}," in
       *,direct,*) ;;
       *) printf '%s\n' "direct" ;;
@@ -130,33 +133,87 @@ build_url() {
   fi
 }
 
-# try_fetch <url> <outfile> [show_progress]: tries candidate sources with slow-link fallback.
-try_fetch() {
-  url="$1"; out="$2"; show_progress="${3:-no}"
-  for src in $(source_candidates); do
-    case "$url" in
-      https://github.com/*) ;;
-      *) [ "$src" = "direct" ] || continue ;;
-    esac
-    target="$(build_url "$src" "$url")"
-    rm -f "$out"
-    if [ "$show_progress" = "yes" ]; then
-      if [ "$src" = "direct" ]; then
-        info "Fetching directly from github.com..."
-      else
-        info "Fetching via mirror ${src}..."
-      fi
-      if curl -fL --progress-bar --connect-timeout 8 --speed-limit 51200 --speed-time 10 "$target" -o "$out" && [ -s "$out" ]; then
-        ACTIVE_PREFIX="$src"
-        return 0
-      fi
-      warn "Download from ${src} failed or too slow, trying next source..."
+# Only the origin or user-selected mirrors can establish the version and
+# checksums. Built-in mirrors can still supply the verified payload.
+metadata_sources() {
+  if [ -n "${KLZ_GITHUB_PROXY:-}" ]; then source_candidates; else printf '%s\n' direct; fi
+}
+
+checksum() {
+  awk -v a="$1" '{n=$2; sub(/^\*/,"",n); if (n==a && length($1)==64 && $1 ~ /^[0-9a-fA-F]+$/) print tolower($1)}' "$TMP_DIR/checksums.txt"
+}
+
+sha256() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    sha256sum "$1" | awk '{print $1}'
+  fi
+}
+
+# curl --retry alone misses DNS and TLS handshake interruptions on older
+# macOS releases. Only use the effective URL from a successful request.
+metadata_curl() {
+  for n in 1 2 3; do
+    if result="$(curl -qfsSL --connect-timeout 12 --max-time 45 "$@")"; then
+      printf '%s' "$result"
+      return 0
     else
-      if curl -fsSL --connect-timeout 8 --max-time 15 "$target" -o "$out" 2>/dev/null && [ -s "$out" ]; then
-        ACTIVE_PREFIX="$src"
-        return 0
-      fi
+      rc=$?
     fi
+    case "$rc" in
+      6|7|18|22|28|35|52|55|56|92) if [ "$n" -lt 3 ]; then sleep "$n"; fi ;;
+      *) return 1 ;;
+    esac
+  done
+  return 1
+}
+
+fetch_checksums() {
+  for src in $(metadata_sources); do
+    target="$(build_url "$src" "$BASE_URL/checksums.txt")"
+    if metadata_curl "$target" -o "$TMP_DIR/checksums.txt" && [ -n "$(checksum "$ASSET")" ]; then
+      ACTIVE_PREFIX="$src"
+      return 0
+    fi
+  done
+  fail "cannot obtain checksums for $VERSION; check GitHub access or configure a trusted KLZ_GITHUB_PROXY"
+}
+
+# Resume the same immutable asset within this invocation. A server without
+# Range support gets a clean retry. No bytes are used before digest validation.
+fetch_asset() {
+  file="$1"; out="$2"; digest="$3"
+  for src in $(source_candidates); do
+    target="$(build_url "$src" "$BASE_URL/$file")"
+    for attempt in 1 2 3; do
+      left=$((DEADLINE - $(date +%s)))
+      [ "$left" -gt 0 ] || fail "download time limit reached; increase KLZ_DOWNLOAD_TIMEOUT (seconds)"
+      if [ -s "$out" ]; then
+        info "Resuming $file (attempt $attempt)"
+      else
+        info "Fetching $file (attempt $attempt)"
+      fi
+      if http="$(curl -qfL --progress-bar --connect-timeout 15 --max-time "$left" \
+          --speed-limit 1 --speed-time 90 -C - -o "$out" -w '%{http_code}' "$target")"; then
+        if [ -s "$out" ] && [ "$(sha256 "$out")" = "$digest" ]; then
+          return 0
+        fi
+        warn "SHA-256 mismatch for $file; discarding invalid download"
+        rm -f "$out"
+        break
+      else
+        rc=$?
+      fi
+      case "$rc:$http" in
+        33:*|36:*|22:416) rm -f "$out" ;; # Range rejected
+        6:*|7:*|18:*|28:*|35:*|52:*|55:*|56:*|92:*|22:408|22:429|22:5??)
+          if [ "$attempt" -lt 3 ]; then sleep "$attempt"; fi ;;
+        23:*) fail "cannot write $file; check free space and permissions" ;;
+        *) break ;;
+      esac
+    done
+    warn "Source unavailable or invalid; trying the next source"
   done
   return 1
 }
@@ -168,10 +225,9 @@ fi
 if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
   info "Looking up latest release for ${REPO}..."
   FINAL_URL=""
-  for src in $(source_candidates); do
+  for src in $(metadata_sources); do
     target="$(build_url "$src" "${WEB_BASE}/${REPO}/releases/latest")"
-    FINAL_URL="$(curl -fsSLI -o /dev/null -w '%{url_effective}' --connect-timeout 6 --max-time 12 \
-      "$target" 2>/dev/null || true)"
+    FINAL_URL="$(metadata_curl -I -o /dev/null -w '%{url_effective}' "$target" 2>/dev/null)" || continue
     case "$FINAL_URL" in
       */releases/tag/*)
         ACTIVE_PREFIX="$src"
@@ -216,26 +272,29 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 BASE_URL="${WEB_BASE}/${REPO}/releases/download/${VERSION}"
 step 4 "Downloading and verifying ${ASSET}"
+if ! command -v shasum >/dev/null 2>&1; then need_cmd sha256sum; fi
 if [ -n "$OFFLINE_DIR" ]; then
   cp "$OFFLINE_DIR/$ASSET" "$TMP_DIR/klz"
   cp "$OFFLINE_DIR/checksums.txt" "$TMP_DIR/checksums.txt"
 else
-try_fetch "${BASE_URL}/${ASSET}" "${TMP_DIR}/klz" \
-  yes || fail "download failed for ${ASSET} (${VERSION})"
-try_fetch "${BASE_URL}/checksums.txt" "${TMP_DIR}/checksums.txt" \
-  || fail "download failed for checksums.txt"
-
+  case "$DOWNLOAD_TIMEOUT" in
+    ''|0*|*[!0-9]*|???????*) fail "KLZ_DOWNLOAD_TIMEOUT must be 1-999999 seconds" ;;
+  esac
+  fetch_checksums
+  DEADLINE=$(( $(date +%s) + DOWNLOAD_TIMEOUT ))
+  ARCHIVE="$ASSET-$VERSION.tar.gz"
+  ARCHIVE_SHA="$(checksum "$ARCHIVE")"
+  if [ -n "$ARCHIVE_SHA" ] && command -v tar >/dev/null 2>&1; then
+    fetch_asset "$ARCHIVE" "$TMP_DIR/archive" "$ARCHIVE_SHA" || fail "download failed for $ARCHIVE"
+    # Extract only the CLI to a fixed path, never filenames supplied by tar.
+    tar -xOzf "$TMP_DIR/archive" klz > "$TMP_DIR/klz" || fail "invalid release archive"
+  else
+    fetch_asset "$ASSET" "$TMP_DIR/klz" "$(checksum "$ASSET")" || fail "download failed for $ASSET"
+  fi
 fi
-EXPECTED="$(awk -v a="$ASSET" '{n=$2; sub(/^\*/,"",n); if (n==a) print $1}' "${TMP_DIR}/checksums.txt" | head -n1)"
-[ -n "$EXPECTED" ] || fail "no checksum entry for ${ASSET} in checksums.txt"
-
-if command -v shasum >/dev/null 2>&1; then
-  ACTUAL="$(shasum -a 256 "${TMP_DIR}/klz" | awk '{print $1}')"
-else
-  need_cmd sha256sum
-  ACTUAL="$(sha256sum "${TMP_DIR}/klz" | awk '{print $1}')"
-fi
-[ "$EXPECTED" = "$ACTUAL" ] || fail "sha256 mismatch: expected $EXPECTED, got $ACTUAL"
+EXPECTED="$(checksum "$ASSET")"
+[ -n "$EXPECTED" ] || fail "no checksum entry for $ASSET in checksums.txt"
+[ "$EXPECTED" = "$(sha256 "$TMP_DIR/klz")" ] || fail "sha256 mismatch for $ASSET"
 ok "SHA-256 checksum verified"
 
 # --- install ---------------------------------------------------------------

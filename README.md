@@ -5,8 +5,21 @@ This repository distributes the CLI, platform checksums and installers. Install 
 ## macOS and Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh -s -- --version v1.3.0
+(
+  set -e
+  installer="$(mktemp)"
+  trap 'rm -f "$installer"' EXIT
+  curl -qfsSL --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 120 \
+    https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh -o "$installer"
+  sh "$installer" --version v1.3.0
+)
 ```
+
+## Slow networks
+
+On macOS and Linux the installer prefers the smaller versioned archive. It resumes interrupted transfers within the same run and restarts when a server cannot resume. It checks both SHA-256 digests and the CLI version before replacing an installation. By default GitHub supplies the tag and checksums. Built-in mirrors can supply payloads. Use only trusted sources for `KLZ_GITHUB_PROXY` because explicitly selected mirrors can also provide checksums.
+
+The shared payload deadline defaults to 3600 seconds. Run `export KLZ_DOWNLOAD_TIMEOUT=7200` in the installer shell for a longer transfer. If dependency preflight times out, preserve the pnpm store and retry creation only if the target was untouched. Run `klz doctor --intent build --format json` on an existing site. Keep the pinned lockfile and integrity checks.
 
 ## Windows PowerShell
 
