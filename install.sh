@@ -3,7 +3,7 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh | sh
-#   curl -fsSL ... | sh -s -- --version v1.3.0 --dir /usr/local/bin
+#   curl -fsSL ... | sh -s -- --version v1.3.1 --dir /usr/local/bin
 #
 # Options:
 #   --version TAG   Install a specific release tag (default: latest)
