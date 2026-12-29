@@ -1,4 +1,4 @@
-# Klozon 1.3.1
+# Klozon 1.3.2
 
 This repository distributes the CLI, platform checksums and installers. Install the CLI after the release is available. A web project needs Node.js 22.14+ (22.x) or 24.x and pnpm 10.28.2. Install Git for automatic repository initialization. Docker is optional for local SQLite development. No Go toolchain, developer checkout or private registry is needed.
 
@@ -11,7 +11,7 @@ This repository distributes the CLI, platform checksums and installers. Install 
   trap 'rm -f "$installer"' EXIT
   curl -qfsSL --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 120 \
     https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh -o "$installer"
-  sh "$installer" --version v1.3.1
+  sh "$installer" --version v1.3.2
 )
 ```
 
@@ -24,7 +24,7 @@ The shared payload deadline defaults to 3600 seconds. Run `export KLZ_DOWNLOAD_T
 ## Windows PowerShell
 
 ```powershell
-$env:KLZ_VERSION = "v1.3.1"
+$env:KLZ_VERSION = "v1.3.2"
 irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 ```
 
@@ -47,5 +47,5 @@ Use `klz new example --starter blank` or `klz new example --starter base` for a 
 
 The public release provides Darwin, Linux and Windows builds for amd64 and arm64, plus checksums.txt. The installer verifies the SHA-256 and tag before replacing a binary. Use KLZ_INSTALL_DIR for a custom installation directory. For offline validation set KLZ_OFFLINE_DIR to a reviewed release directory with the binary and checksums.txt and set KLZ_VERSION explicitly. Use authenticated, independently verified release assets for offline transfers.
 
-Versioned catalog: https://raw.githubusercontent.com/klozon-ai/klozon-templates/v1.3.1/templates.json
-The npm starter resolves to @klozon-ai/starter@1.3.1. Leave workspace provenance intact. Never roll a site back to an engine which cannot parse its schemas. The CLI installation does not provision hosting or publish a site.
+Versioned catalog: https://raw.githubusercontent.com/klozon-ai/klozon-templates/v1.3.2/templates.json
+The npm starter resolves to @klozon-ai/starter@1.3.2. Leave workspace provenance intact. Never roll a site back to an engine which cannot parse its schemas. The CLI installation does not provision hosting or publish a site.

@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SCRIPT = Path(__file__).resolve().parents[1] / "install.sh"
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
 ASSET = f"klz-{platform.system().lower()}-{ARCH}"
-TAG = "v1.3.1"
+TAG = "v1.3.2"
 ARCHIVE = f"{ASSET}-{TAG}.tar.gz"
 
 
@@ -37,7 +37,7 @@ def package(binary):
 class SlowInstall(unittest.TestCase):
     def run_case(self, mode, success):
         binary = b"""#!/bin/sh
-echo '{"data":{"version": "v1.3.1"}}'
+echo '{"data":{"version": "v1.3.2"}}'
 exit 0
 """ + os.urandom(360000)
         archive = package(binary)
