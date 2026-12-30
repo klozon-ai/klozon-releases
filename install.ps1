@@ -2,7 +2,6 @@
 #
 # Usage:
 #   irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
-#   irm https://ghfast.top/https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 #   $env:KLZ_VERSION="v1.3.4"; $env:KLZ_INSTALL_DIR="D:\klz"; irm <url> | iex
 #
 # Environment overrides: KLZ_VERSION, KLZ_INSTALL_DIR, KLZ_RELEASE_REPO, KLZ_GITHUB_PROXY
@@ -36,9 +35,9 @@ $asset = "klz-windows-$goarch.exe"
 # --- proxy fallback helper -------------------------------------------------
 function Get-Proxies {
     if ($env:KLZ_GITHUB_PROXY) {
-        return $env:KLZ_GITHUB_PROXY.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+        return $env:KLZ_GITHUB_PROXY.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object { $_.TrimEnd("/") + "/" }
     }
-    return @("https://ghfast.top/", "https://gh-proxy.com/")
+    return @("https://gh-proxy.com/", "https://gh-proxy.org/", "https://ghproxy.com/")
 }
 
 function Try-Download([string]$Url, [string]$OutFile) {
@@ -63,28 +62,31 @@ if ($env:KLZ_OFFLINE_DIR -and (-not $Version -or $Version -eq "latest")) { Fail 
 if (-not $Version -or $Version -eq "latest") {
     Write-Info "Looking up latest release for $Repo..."
     $resolved = $null
-    try {
-        $resp = Invoke-WebRequest -UseBasicParsing -Uri "$WebBase/$Repo/releases/latest" `
-            -MaximumRedirection 0 -TimeoutSec 15 -ErrorAction SilentlyContinue
-    } catch {
-        $resp = $_.Exception.Response
-    }
-    if ($resp -and $resp.Headers.Location) {
-        $resolved = ($resp.Headers.Location -split "/tag/")[-1].Split("?")[0].Split("/")[0]
-    }
-    if (-not $resolved) {
-        foreach ($p in Get-Proxies) {
+    foreach ($prefix in (@("") + @(Get-Proxies))) {
+        $url = "$prefix$WebBase/$Repo/releases/latest"
+        # A mirror can redirect to another host before returning the tag.
+        for ($hop = 0; $hop -lt 2; $hop++) {
             try {
-                $resp = Invoke-WebRequest -UseBasicParsing -Uri ($p + "$WebBase/$Repo/releases/latest") `
+                $resp = Invoke-WebRequest -UseBasicParsing -Uri $url `
                     -MaximumRedirection 0 -TimeoutSec 15 -ErrorAction SilentlyContinue
             } catch {
                 $resp = $_.Exception.Response
             }
-            if ($resp -and $resp.Headers.Location) {
-                $resolved = ($resp.Headers.Location -split "/tag/")[-1].Split("?")[0].Split("/")[0]
+            $location = [string]$resp.Headers.Location
+            if ($location -match '/releases/tag/(v[0-9]+[.][0-9]+[.][0-9]+)(?:[/?#]|$)') {
+                $resolved = $Matches[1]
                 break
             }
+            if ($location -notmatch '^https://.+/releases/latest$') { break }
+            $url = $location
         }
+        if (-not $resolved -and $prefix) {
+            try {
+                $release = Invoke-RestMethod -UseBasicParsing -Uri ($prefix + "https://api.github.com/repos/$Repo/releases/latest") -TimeoutSec 15
+                if ($release.tag_name -match '^v[0-9]+[.][0-9]+[.][0-9]+$') { $resolved = $release.tag_name }
+            } catch { }
+        }
+        if ($resolved) { break }
     }
     if (-not $resolved) { Fail "could not resolve latest release tag" }
     $Version = $resolved

@@ -93,7 +93,7 @@ proxies() {
   if [ -n "${KLZ_GITHUB_PROXY:-}" ]; then
     printf '%s' "$KLZ_GITHUB_PROXY" | tr ',' '\n'
   else
-    printf '%s\n' direct "https://ghfast.top/" "https://gh-proxy.com/" "https://ghproxy.net/" "https://hub.gitmirror.com/"
+    printf '%s\n' direct "https://gh-proxy.com/" "https://gh-proxy.org/" "https://ghproxy.com/"
   fi
 }
 
@@ -152,7 +152,7 @@ sha256() {
 }
 
 # curl --retry alone misses DNS and TLS handshake interruptions on older
-# macOS releases. Only use the effective URL from a successful request.
+# macOS releases. Only use metadata from a successful request.
 metadata_curl() {
   for n in 1 2 3; do
     if result="$(curl -qfsSL --connect-timeout 12 --max-time 45 "$@")"; then
@@ -224,21 +224,31 @@ if [ -n "$OFFLINE_DIR" ] && { [ -z "$VERSION" ] || [ "$VERSION" = latest ]; }; t
 fi
 if [ -z "$VERSION" ] || [ "$VERSION" = "latest" ]; then
   info "Looking up latest release for ${REPO}..."
-  FINAL_URL=""
+  VERSION=""
   for src in $(metadata_sources); do
     target="$(build_url "$src" "${WEB_BASE}/${REPO}/releases/latest")"
-    FINAL_URL="$(metadata_curl -I -o /dev/null -w '%{url_effective}' "$target" 2>/dev/null)" || continue
-    case "$FINAL_URL" in
-      */releases/tag/*)
-        ACTIVE_PREFIX="$src"
-        break
-        ;;
-      *)
-        FINAL_URL=""
-        ;;
-    esac
+    # Read the tag from Location without fetching the HTML release page.
+    # A mirror can move to another host before returning the tag.
+    for _ in 1 2; do
+      location="$(metadata_curl -I --no-location -o /dev/null -w '%{redirect_url}' "$target" 2>/dev/null)" || break
+      location="${location%%#*}"
+      case "$location" in
+        */releases/tag/*)
+          VERSION="$(printf '%s' "$location" | sed -n 's|.*/releases/tag/\([^/?#]*\).*|\1|p')"
+          break ;;
+        https://*/releases/latest) target="$location" ;;
+        *) break ;;
+      esac
+    done
+    # Only explicitly selected mirrors can also provide release metadata.
+    if [ -z "$VERSION" ] && [ "$src" != direct ]; then
+      api="$(build_url "$src" "https://api.github.com/repos/$REPO/releases/latest")"
+      if release="$(metadata_curl "$api" 2>/dev/null)"; then
+        VERSION="$(printf '%s\n' "$release" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\(v[0-9][0-9]*[.][0-9][0-9]*[.][0-9][0-9]*\)".*/\1/p' | head -n 1)"
+      fi
+    fi
+    if [ -n "$VERSION" ]; then ACTIVE_PREFIX="$src"; break; fi
   done
-  VERSION="$(printf '%s' "$FINAL_URL" | sed -n 's|.*/releases/tag/\([^/?]*\).*|\1|p')"
   [ -n "$VERSION" ] || fail "could not resolve latest release tag"
 fi
 case "$VERSION" in v*) ;; *) VERSION="v${VERSION}" ;; esac

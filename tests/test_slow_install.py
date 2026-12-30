@@ -58,7 +58,7 @@ exit 0
             def do_HEAD(self):
                 if self.path.endswith("/releases/latest"):
                     self.send_response(302)
-                    self.send_header("Location", "/releases/tag/" + TAG)
+                    self.send_header("Location", "/#landing" if mode == "mirror-api" else "/releases/tag/" + TAG)
                 else:
                     self.send_response(200)
                 self.end_headers()
@@ -66,7 +66,9 @@ exit 0
             def do_GET(self):
                 name = self.path.split("/")[-1]
                 requested = self.headers.get("Range")
-                if name == "checksums.txt":
+                if mode == "mirror-api" and self.path == "/https://api.github.com/repos/klozon-ai/klozon-releases/releases/latest":
+                    data = b'{"tag_name":"v1.3.4"}'
+                elif name == "checksums.txt":
                     metadata.append(name)
                     if mode == "metadata" and len(metadata) == 1:
                         self.close_connection = True
@@ -115,7 +117,7 @@ exit 0
                        https_proxy="http://127.0.0.1:1", no_proxy="127.0.0.1",
                        KLZ_DOWNLOAD_TIMEOUT="2" if mode == "deadline" else "35")
             try:
-                version = [] if mode == "metadata" else ["--version", TAG]
+                version = [] if mode in ("metadata", "mirror-api") else ["--version", TAG]
                 result = subprocess.run(["sh", SCRIPT, *version, "--dir", target.parent],
                                         env=env, cwd=root, capture_output=True, text=True, timeout=45)
             finally:
@@ -139,7 +141,7 @@ exit 0
                 self.assertIn("time limit", result.stderr)
 
     def test_download(self):
-        for mode in ("resume", "ignore-range", "metadata", "busy", "raw", "slow"):
+        for mode in ("resume", "ignore-range", "metadata", "mirror-api", "busy", "raw", "slow"):
             with self.subTest(mode=mode):
                 self.run_case(mode, True)
 
