@@ -2,7 +2,7 @@
 #
 # Usage:
 #   irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
-#   $env:KLZ_VERSION="v1.3.4"; $env:KLZ_INSTALL_DIR="D:\klz"; irm <url> | iex
+#   $env:KLZ_VERSION="v1.3.5"; $env:KLZ_INSTALL_DIR="D:\klz"; irm <url> | iex
 #
 # Environment overrides: KLZ_VERSION, KLZ_INSTALL_DIR, KLZ_RELEASE_REPO, KLZ_GITHUB_PROXY
 

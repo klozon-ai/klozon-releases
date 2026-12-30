@@ -1,4 +1,4 @@
-# Klozon 1.3.4 安装
+# Klozon 1.3.5 安装
 
 正式版发布后再使用以下公开入口。建站需要 Node.js 22.14 以上的 22.x 或 24.x、pnpm 10.28.2。默认使用 SQLite，安装 Git 可自动初始化仓库。无需 Go、Docker、私有镜像或开发者源码。macOS、Linux 和 Windows 提供 amd64、arm64 产物。安装器先核对摘要及版本，再覆盖可执行文件。
 
@@ -11,7 +11,7 @@
   trap 'rm -f "$installer"' EXIT
   curl -qfsSL --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 120 \
     https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.sh -o "$installer"
-  sh "$installer" --version v1.3.4
+  sh "$installer" --version v1.3.5
 )
 ```
 
@@ -24,7 +24,7 @@ macOS 和 Linux 安装脚本优先下载指定版本的压缩包。脚本在本�
 ## Windows PowerShell
 
 ```powershell
-$env:KLZ_VERSION = "v1.3.4"
+$env:KLZ_VERSION = "v1.3.5"
 irm https://raw.githubusercontent.com/klozon-ai/klozon-releases/main/install.ps1 | iex
 ```
 
@@ -43,4 +43,4 @@ klz dev
 
 选择基础站可执行 klz new demo --starter base，空白站选择 --starter blank。使用 npx skills add klozon-ai/klozon-skills --all 安装四个技能。检查实际 PATH，在 Windows 可使用 Get-Command klz。
 
-行业目录固定在 https://raw.githubusercontent.com/klozon-ai/klozon-templates/v1.3.4/templates.json 。基础包固定为 @klozon-ai/starter@1.3.4。缺少对应版本时停止并报告，不自动降级。离线核验可同时指定 KLZ_VERSION 和 KLZ_OFFLINE_DIR，目录应包含可信的二进制及 checksums.txt。安装 CLI 不会发布网站。
+行业目录固定在 https://raw.githubusercontent.com/klozon-ai/klozon-templates/v1.3.5/templates.json 。基础包固定为 @klozon-ai/starter@1.3.5。缺少对应版本时停止并报告，不自动降级。离线核验可同时指定 KLZ_VERSION 和 KLZ_OFFLINE_DIR，目录应包含可信的二进制及 checksums.txt。安装 CLI 不会发布网站。

@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SCRIPT = Path(__file__).resolve().parents[1] / "install.sh"
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}.get(platform.machine(), platform.machine())
 ASSET = f"klz-{platform.system().lower()}-{ARCH}"
-TAG = "v1.3.4"
+TAG = "v1.3.5"
 ARCHIVE = f"{ASSET}-{TAG}.tar.gz"
 
 
@@ -37,7 +37,7 @@ def package(binary):
 class SlowInstall(unittest.TestCase):
     def run_case(self, mode, success):
         binary = b"""#!/bin/sh
-echo '{"data":{"version": "v1.3.4"}}'
+echo '{"data":{"version": "v1.3.5"}}'
 exit 0
 """ + os.urandom(360000)
         archive = package(binary)
@@ -67,7 +67,7 @@ exit 0
                 name = self.path.split("/")[-1]
                 requested = self.headers.get("Range")
                 if mode == "mirror-api" and self.path == "/https://api.github.com/repos/klozon-ai/klozon-releases/releases/latest":
-                    data = b'{"tag_name":"v1.3.4"}'
+                    data = b'{"tag_name":"v1.3.5"}'
                 elif name == "checksums.txt":
                     metadata.append(name)
                     if mode == "metadata" and len(metadata) == 1:
